@@ -23,8 +23,8 @@ python3 unix-desktop/os8.py --help
 ## Download a prebuilt bundle
 
 In the repository's **Actions** tab, open a successful **OS8 Desktop Bundle**
-run and download the `os8-desktop-linux-x86_64` artifact. Extract the artifact
-and then the ZIP inside it. The bundle targets Ubuntu 24.04 x86-64 and uses
+run and extract the `os8-desktop-linux-x86_64.zip` artifact.
+The bundle targets Ubuntu 24.04 x86-64 and uses
 the system's GTK 3 and JSON-GLib runtime libraries. The login session and
 standalone apps use the dependencies listed below.
 
