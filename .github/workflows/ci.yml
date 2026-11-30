@@ -40,7 +40,6 @@ jobs:
             mtools \
             qemu-system-x86 \
             qemu-system-arm \
-            qemu-system-aarch64 \
             qemu-efi-aarch64 \
             qemu-utils \
             ovmf \
@@ -50,6 +49,7 @@ jobs:
             lld \
             llvm \
             nasm
+          command -v qemu-system-aarch64
           sudo apt-get install -y 7zip || sudo apt-get install -y p7zip-full
 
       - name: Check source quality gates
