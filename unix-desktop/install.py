@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 import shlex
 import shutil
+import tempfile
 
 from catalog import APPS, FILE_APPS
 
@@ -47,6 +48,9 @@ def main():
     prefix = args.prefix
     if not prefix.is_absolute() or ".." in prefix.parts or "\n" in str(prefix):
         parser.error("--prefix must be an absolute path without '..' or newlines")
+    desktop = HERE / "os8-desktop"
+    if not args.apps_only and not desktop.is_file():
+        parser.error("build the C desktop first with make -C unix-desktop")
     stage = args.destdir / prefix.relative_to("/")
     library = stage / "lib" / "os8-desktop"
     binary = stage / "bin"
@@ -58,13 +62,18 @@ def main():
     wallpaper = HERE.parent / "assets" / "Wallpapers" / "ducks.png"
     shutil.copyfile(wallpaper, library / "wallpaper.png")
     script = shlex.quote(str(prefix / "lib" / "os8-desktop" / "os8.py"))
-    commands = tuple(APPS) if args.apps_only else ("desktop", *APPS)
-    for app in commands:
+    for app in APPS:
         wrapper = binary / f"os8-{app}"
         wrapper.write_text(f'#!/bin/sh\nexec python3 {script} {app} "$@"\n', encoding="utf-8")
         wrapper.chmod(0o755)
     write_launchers(share / "applications", ["python3", str(prefix / "lib" / "os8-desktop" / "os8.py")])
     if not args.apps_only:
+        # Replace the previous executable atomically, even while a session is running.
+        with tempfile.TemporaryDirectory(dir=binary) as directory:
+            staged = Path(directory) / desktop.name
+            shutil.copyfile(desktop, staged)
+            staged.chmod(0o755)
+            staged.replace(binary / desktop.name)
         session = binary / "os8-session"
         session.write_text((HERE / "session.sh").read_text(encoding="utf-8").replace(
             "@OS8_DESKTOP@", shlex.quote(str(prefix / "bin" / "os8-desktop"))

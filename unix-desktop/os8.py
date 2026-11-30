@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OS8 desktop session and independently launchable applications."""
+"""Standalone OS8 applications."""
 
 import argparse
 import ast
@@ -9,7 +9,6 @@ import math
 import operator
 import os
 from pathlib import Path
-import shlex
 import shutil
 import stat
 import subprocess
@@ -21,7 +20,7 @@ from urllib.parse import urlsplit
 
 from PIL import Image, ImageDraw, ImageOps, ImageTk
 
-from catalog import APPS, DOCK, FILE_APPS
+from catalog import APPS, FILE_APPS
 
 HERE = Path(__file__).resolve().parent
 WALLPAPER = HERE / "wallpaper.png"
@@ -665,119 +664,6 @@ def help_app(root, _initial):
                 "existing desktop or from the os8-<app> command installed system-wide.")
 
 
-def start_menu(panel):
-    try:
-        from gi.repository import Gio, GLib
-    except ImportError as error:
-        raise ValueError("The Start menu needs PyGObject (python3-gi on Debian and Ubuntu).") from error
-
-    launcher = ttk.Menubutton(panel, text="Start")
-    menu = tk.Menu(launcher, tearoff=False)
-
-    def open_app(app):
-        try:
-            if not app.launch([], Gio.AppLaunchContext()):
-                raise OSError(f"Could not start {app.get_display_name()}.")
-        except GLib.Error as error:
-            raise OSError(f"Could not start {app.get_display_name()}: {error.message}") from error
-
-    def run_command():
-        command = simpledialog.askstring("Run Command", "Program and arguments", parent=panel)
-        if command and (args := shlex.split(command)):
-            run_host(*args)
-
-    def refresh():
-        menu.delete(0, "end")
-        apps = sorted((app for app in Gio.AppInfo.get_all() if app.should_show()),
-                      key=lambda app: (app.get_display_name().casefold(), app.get_id() or ""))
-        for app in apps:
-            menu.add_command(label=app.get_display_name(),
-                             command=show_error(lambda entry=app: open_app(entry)))
-        if apps:
-            menu.add_separator()
-        menu.add_command(label="Run Command…", command=show_error(run_command))
-
-    menu.configure(postcommand=refresh)
-    launcher.configure(menu=menu)
-    launcher.pack(side="left", padx=8, pady=5)
-
-
-def desktop(root):
-    session = os.environ.get("OS8_SESSION") == "1"
-    if session:
-        root.attributes("-type", "desktop")
-        root.geometry(f"{root.winfo_screenwidth()}x{root.winfo_screenheight()}+0+0")
-    else:
-        root.geometry("1050x680")
-
-    canvas = tk.Canvas(root, bg="#162638", highlightthickness=0)
-    canvas.pack(fill="both", expand=True)
-    wallpaper = canvas.create_image(0, 0, anchor="nw")
-    panel = tk.Toplevel(root) if session else tk.Frame(root)
-    if session:
-        panel.attributes("-type", "dock")
-        panel.attributes("-topmost", True)
-        panel.geometry(f"{root.winfo_screenwidth()}x48+0+{root.winfo_screenheight()-48}")
-        panel.protocol("WM_DELETE_WINDOW", lambda: None)
-        panel.title("OS8 Desktop Dock")
-
-        def reserve_dock_space(event):
-            if event.widget is panel and shutil.which("xprop"):
-                subprocess.run(("xprop", "-name", panel.title(),
-                                "-f", "_NET_WM_STRUT", "32c",
-                                "-set", "_NET_WM_STRUT", "0, 0, 0, 48"),
-                               check=False, capture_output=True)
-
-        panel.bind("<Map>", reserve_dock_space)
-    else:
-        panel.pack(fill="x")
-
-    start_menu(panel)
-    for app in DOCK:
-        button(panel, APPS[app][0], lambda name=app: launch(name))
-    button(panel, "Log Out" if session else "Close", root.destroy, "right")
-    date = ttk.Label(panel, padding=(10, 0))
-    date.pack(side="right")
-    last_wallpaper = None
-    last_modified = None
-    source = None
-
-    def draw(_=None):
-        if source is None:
-            return
-        size = (max(1, canvas.winfo_width()), max(1, canvas.winfo_height()))
-        image = ImageOps.fit(source, size, method=Image.Resampling.LANCZOS)
-        canvas.photo = ImageTk.PhotoImage(image, master=root)
-        canvas.itemconfigure(wallpaper, image=canvas.photo)
-
-    def update():
-        nonlocal source, last_wallpaper, last_modified
-        date.configure(text=datetime.datetime.now().strftime("%a %H:%M"))
-        selected = preferences()
-        try:
-            modified = selected.stat().st_mtime_ns
-        except OSError:
-            modified = None
-        if selected != last_wallpaper or modified != last_modified:
-            source = None
-            for candidate in (selected, WALLPAPER):
-                try:
-                    with Image.open(candidate) as image:
-                        source = ImageOps.exif_transpose(image).convert("RGB")
-                    break
-                except (OSError, ValueError, Image.DecompressionBombError):
-                    continue
-            if source is None:
-                canvas.itemconfigure(wallpaper, image="")
-            else:
-                draw()
-            last_wallpaper, last_modified = selected, modified
-        root.after(1000, update)
-
-    canvas.bind("<Configure>", draw)
-    update()
-
-
 HANDLERS = {
     "terminal": terminal, "files": files, "calculator": calculator, "notes": notes,
     "settings": settings, "clock": clock, "bowling": bowling, "help": help_app,
@@ -797,17 +683,23 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.path is not None and args.app not in FILE_APPS:
         parser.error(f"{args.app} does not accept a file or directory")
+    if args.app == "desktop":
+        # Preserve the source command and the old installed Python entry point.
+        binary = HERE / "os8-desktop"
+        if not binary.is_file():
+            binary = HERE.parents[1] / "bin" / "os8-desktop"
+        try:
+            os.execv(binary, [str(binary)])
+        except OSError as error:
+            parser.exit(1, f"Could not start the C desktop. Run make -C unix-desktop before installing: {error}\n")
     try:
         root = tk.Tk(className="OS8" + args.app.capitalize())
     except tk.TclError as error:
         parser.exit(1, f"OS8 requires a graphical display: {error}\n")
-    root.title("OS8 Desktop" if args.app == "desktop" else APPS[args.app][0])
+    root.title(APPS[args.app][0])
     root.geometry("640x440")
     try:
-        if args.app == "desktop":
-            desktop(root)
-        else:
-            HANDLERS[args.app](root, args.path)
+        HANDLERS[args.app](root, args.path)
     except (OSError, ValueError, tk.TclError) as error:
         messagebox.showerror(root.title(), str(error), parent=root)
         root.destroy()

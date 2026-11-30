@@ -22,4 +22,3 @@ APPS = {
     "about": ("About", "Utility;"),
 }
 FILE_APPS = {"files", "notes", "images", "gallery", "audio"}
-DOCK = ("files", "terminal", "notes", "calculator", "appstore")

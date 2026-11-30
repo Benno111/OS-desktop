@@ -1,26 +1,28 @@
 # OS8 Desktop for Unix
 
-OS8 Desktop is an X11 login session with an application menu, dock, clock,
+OS8 Desktop is a C/GTK 3 shell for X11 with an application menu, dock, clock,
 wallpaper settings, and independent application processes. Xfwm4 supplies
 window decorations, workspaces, and keyboard shortcuts. You can also run the
 desktop shell in a window within your current session.
 
 ## Run from source
 
-Install Python 3.9 or newer with Tk and Pillow 9.1 or newer. On Debian and
-Ubuntu the core packages are `python3-tk` and `python3-pil.imagetk`.
-The desktop shell also needs PyGObject with Gio (`python3-gi` on Debian and
-Ubuntu). Use an interpreter that can import these packages.
+Build the shell with a C compiler, Make, pkg-config, and the GTK 3 and
+JSON-GLib development libraries. On Debian and Ubuntu, install
+`build-essential pkg-config libgtk-3-dev libjson-glib-dev`. The standalone
+apps use Python 3.9 or newer with Tk and Pillow 9.1 or newer
+(`python3-tk` and `python3-pil.imagetk` on Debian and Ubuntu).
 
 ```sh
-python3 unix-desktop/os8.py desktop
+make -C unix-desktop
+./unix-desktop/os8-desktop
 python3 unix-desktop/os8.py notes -- ./README.md
 python3 unix-desktop/os8.py --help
 ```
 
 ## Install
 
-Install `xfwm4` and `x11-utils` for the X11 session. A display manager that
+Install `xfwm4` for the X11 session. A display manager that
 supports X11 sessions, such as LightDM, is needed for a graphical login.
 Terminal uses `x-terminal-emulator`, `xfce4-terminal`, or `xterm`.
 Files and Browser use `xdg-open` from `xdg-utils`. Audio Player uses `ffplay`
@@ -28,6 +30,7 @@ from FFmpeg. Partition Manager and Device Manager use `lsblk` and `lspci`,
 respectively.
 
 ```sh
+make -C unix-desktop
 sudo python3 unix-desktop/install.py --prefix /usr
 ```
 
@@ -37,7 +40,8 @@ and registers each OS8 app for all users in `/usr/share/applications`. Open
 those apps from any desktop that uses freedesktop launchers, or run their
 commands, such as `os8-notes`.
 
-To install just the system-wide apps on an existing desktop:
+To install just the system-wide apps on an existing desktop, run the
+installer with `--apps-only`. This mode needs only the app dependencies.
 
 ```sh
 sudo python3 unix-desktop/install.py --prefix /usr --apps-only
@@ -65,6 +69,8 @@ Paint, Audio Player, Installer, Partition Manager, Device Manager, and About.
 
 The host apps use your account's filesystem and settings. Wallpaper
 preferences live in `${XDG_CONFIG_HOME:-$HOME/.config}/os8/desktop.json`.
+Use an image format supported by the host's GTK image loaders, such as PNG
+or JPEG, for wallpaper.
 Disk Imager copies images to new regular files. Partition Manager and Device
 Manager show read-only host inventories. Installer adds host application
 shortcuts. The original OS8 boot image installer, storage formatting,
