@@ -2,6 +2,11 @@
 
 OS8 is a Unix-like operating system project with a multi-architecture build system and an actively evolving kernel, GUI, installer, and storage stack.
 
+## OS8 Desktop for Unix
+
+See [the Unix desktop guide](unix-desktop/README.md) for the X11 login session,
+standalone applications, and installation instructions.
+
 ## License
 
 This repository is released under a very restrictive proprietary license.
