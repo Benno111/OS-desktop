@@ -20,6 +20,18 @@ python3 unix-desktop/os8.py notes -- ./README.md
 python3 unix-desktop/os8.py --help
 ```
 
+## Download a prebuilt bundle
+
+In the repository's **Actions** tab, open a successful **OS8 Desktop Bundle**
+run and download the `os8-desktop-linux-x86_64` artifact. Extract the artifact
+and then the ZIP inside it. The bundle targets Ubuntu 24.04 x86-64 and uses
+the system's GTK 3 and JSON-GLib runtime libraries. The login session and
+standalone apps use the dependencies listed below.
+
+From the extracted `os8-desktop-linux-x86_64` directory, run the prebuilt
+shell with `./unix-desktop/os8-desktop` or install it system-wide with
+`sudo python3 unix-desktop/install.py --prefix /usr`.
+
 ## Install
 
 Install `xfwm4` for the X11 session. A display manager that

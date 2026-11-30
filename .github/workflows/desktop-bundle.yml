@@ -1,0 +1,74 @@
+name: OS8 Desktop Bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/desktop-bundle.yml'
+      - 'unix-desktop/**'
+      - 'assets/Wallpapers/ducks.png'
+      - 'LICENSE'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/desktop-bundle.yml'
+      - 'unix-desktop/**'
+      - 'assets/Wallpapers/ducks.png'
+      - 'LICENSE'
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BUNDLE: os8-desktop-linux-x86_64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            unix-desktop
+            assets/Wallpapers
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libjson-glib-dev zip unzip
+
+      - name: Compile desktop
+        run: make -C unix-desktop
+
+      - name: Assemble ZIP
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/package/$BUNDLE"
+          install -d "$root/unix-desktop" "$root/assets/Wallpapers"
+          install -m 755 unix-desktop/os8-desktop "$root/unix-desktop/"
+          install -m 644 unix-desktop/{README.md,install.py,session.sh,os8.py,catalog.py} "$root/unix-desktop/"
+          install -m 644 assets/Wallpapers/ducks.png "$root/assets/Wallpapers/"
+          install -m 644 LICENSE "$root/"
+          cd "$RUNNER_TEMP/package"
+          zip -q -r "$RUNNER_TEMP/$BUNDLE.zip" "$BUNDLE"
+
+      - name: Verify the extracted bundle
+        run: |
+          set -euo pipefail
+          unzip -q "$RUNNER_TEMP/$BUNDLE.zip" -d "$RUNNER_TEMP/extracted"
+          desktop="$RUNNER_TEMP/extracted/$BUNDLE/unix-desktop"
+          "$desktop/os8-desktop" --help
+          python3 "$desktop/install.py" --prefix /usr --destdir "$RUNNER_TEMP/staged"
+          "$RUNNER_TEMP/staged/usr/bin/os8-desktop" --help
+          test -f "$RUNNER_TEMP/staged/usr/share/xsessions/os8.desktop"
+          test -f "$RUNNER_TEMP/staged/usr/share/applications/org.os8.notes.desktop"
+
+      - name: Upload desktop ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BUNDLE }}
+          path: ${{ runner.temp }}/${{ env.BUNDLE }}.zip
+          compression-level: 0
+          if-no-files-found: error
