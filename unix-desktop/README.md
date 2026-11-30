@@ -9,6 +9,8 @@ desktop shell in a window within your current session.
 
 Install Python 3.9 or newer with Tk and Pillow 9.1 or newer. On Debian and
 Ubuntu the core packages are `python3-tk` and `python3-pil.imagetk`.
+The desktop shell also needs PyGObject with Gio (`python3-gi` on Debian and
+Ubuntu). Use an interpreter that can import these packages.
 
 ```sh
 python3 unix-desktop/os8.py desktop
@@ -29,16 +31,30 @@ respectively.
 sudo python3 unix-desktop/install.py --prefix /usr
 ```
 
-Select **OS8 Desktop** at the login screen. The installer places a session
-entry in `/usr/share/xsessions` and one app entry per program in
-`/usr/share/applications`. Run `os8-desktop` for the windowed shell, or launch
-an individual app such as `os8-notes` from your current desktop's application
-menu or terminal.
+Select **OS8 Desktop** at the login screen or run `os8-desktop` for the
+windowed shell. The installer places a session entry in `/usr/share/xsessions`
+and registers each OS8 app for all users in `/usr/share/applications`. Open
+those apps from any desktop that uses freedesktop launchers, or run their
+commands, such as `os8-notes`.
+
+To install just the system-wide apps on an existing desktop:
+
+```sh
+sudo python3 unix-desktop/install.py --prefix /usr --apps-only
+```
 
 For packaging, pass `--destdir` to stage files under a separate root. For
 per-user app shortcuts without a system install, run the Installer or App
 Store from the source checkout. Keep that checkout at the same path while
 using the shortcuts.
+
+## Start menu
+
+Start lists the signed-in user's freedesktop applications from
+`XDG_DATA_HOME` and `XDG_DATA_DIRS`. It includes system apps and per-user
+launchers, applies desktop visibility rules and per-user overrides, and
+refreshes when opened. Use **Run Command** to open an X11 program without
+a menu entry. Programs run as the signed-in user on the session's X11 display.
 
 ## App coverage
 

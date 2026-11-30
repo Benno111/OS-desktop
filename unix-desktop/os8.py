@@ -9,6 +9,7 @@ import math
 import operator
 import os
 from pathlib import Path
+import shlex
 import shutil
 import stat
 import subprocess
@@ -657,11 +658,48 @@ def installer(root, _initial):
 
 def help_app(root, _initial):
     text_output(root, "OS8 Desktop\n\n"
-                "Open the Applications menu or pick a dock icon. Use Alt+Tab to switch "
+                "Open Start for your installed apps or pick a dock icon. Use Alt+Tab to switch "
                 "windows and Alt+F4 to close the active window. In Settings, choose a "
                 "wallpaper. Log out from the desktop panel to return to the login screen.\n\n"
                 "Each bundled app can also be opened from the application menu of an "
                 "existing desktop or from the os8-<app> command installed system-wide.")
+
+
+def start_menu(panel):
+    try:
+        from gi.repository import Gio, GLib
+    except ImportError as error:
+        raise ValueError("The Start menu needs PyGObject (python3-gi on Debian and Ubuntu).") from error
+
+    launcher = ttk.Menubutton(panel, text="Start")
+    menu = tk.Menu(launcher, tearoff=False)
+
+    def open_app(app):
+        try:
+            if not app.launch([], Gio.AppLaunchContext()):
+                raise OSError(f"Could not start {app.get_display_name()}.")
+        except GLib.Error as error:
+            raise OSError(f"Could not start {app.get_display_name()}: {error.message}") from error
+
+    def run_command():
+        command = simpledialog.askstring("Run Command", "Program and arguments", parent=panel)
+        if command and (args := shlex.split(command)):
+            run_host(*args)
+
+    def refresh():
+        menu.delete(0, "end")
+        apps = sorted((app for app in Gio.AppInfo.get_all() if app.should_show()),
+                      key=lambda app: (app.get_display_name().casefold(), app.get_id() or ""))
+        for app in apps:
+            menu.add_command(label=app.get_display_name(),
+                             command=show_error(lambda entry=app: open_app(entry)))
+        if apps:
+            menu.add_separator()
+        menu.add_command(label="Run Command…", command=show_error(run_command))
+
+    menu.configure(postcommand=refresh)
+    launcher.configure(menu=menu)
+    launcher.pack(side="left", padx=8, pady=5)
 
 
 def desktop(root):
@@ -694,12 +732,7 @@ def desktop(root):
     else:
         panel.pack(fill="x")
 
-    launcher = ttk.Menubutton(panel, text="Applications")
-    menu = tk.Menu(launcher, tearoff=False)
-    for app, (title, _) in APPS.items():
-        menu.add_command(label=title, command=show_error(lambda name=app: launch(name)))
-    launcher.configure(menu=menu)
-    launcher.pack(side="left", padx=8, pady=5)
+    start_menu(panel)
     for app in DOCK:
         button(panel, APPS[app][0], lambda name=app: launch(name))
     button(panel, "Log Out" if session else "Close", root.destroy, "right")
