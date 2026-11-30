@@ -123,16 +123,10 @@ struct mm_struct {
     uint64_t start_brk;         /* Start of heap */
     uint64_t brk;               /* Current program break */
 
-<<<<<<< HEAD
-    /* mmap allocation cursor */
-    uint64_t mmap_base;         /* Start of mmap area */
-    uint64_t mmap_next;         /* Next anonymous mmap address */
-=======
     /* Anonymous mmap allocator */
     uint64_t mmap_base;         /* Start of mmap region */
     uint64_t mmap_next;         /* Next free mmap address */
     uint32_t default_vm_flags;  /* Flags inherited by future user mappings */
->>>>>>> 8c9572f4cc7ca61e4a09950ae47b17008999ca1e
     
     /* Stack */
     uint64_t start_stack;       /* Start of user stack */
@@ -223,7 +217,6 @@ phys_addr_t vmm_virt_to_phys(virt_addr_t vaddr);
 struct mm_struct *vmm_create_address_space(void);
 
 /**
-<<<<<<< HEAD
  * vmm_add_vma - Track a virtual memory area in an address space
  * @mm: Address space to update
  * @start: Inclusive start address
@@ -241,13 +234,6 @@ int vmm_add_vma(struct mm_struct *mm, virt_addr_t start, virt_addr_t end,
  * @vaddr: Starting user virtual address
  * @size: Mapping size in bytes
  * @flags: Protection flags (VM_*)
-=======
- * vmm_map_user_range - Allocate and map a user range
- * @mm: Address space to modify
- * @vaddr: Requested virtual address
- * @size: Size in bytes
- * @flags: Protection flags
->>>>>>> 8c9572f4cc7ca61e4a09950ae47b17008999ca1e
  *
  * Return: 0 on success, negative on error
  */
@@ -255,25 +241,16 @@ int vmm_map_user_range(struct mm_struct *mm, virt_addr_t vaddr, size_t size,
                        uint32_t flags);
 
 /**
-<<<<<<< HEAD
  * vmm_unmap_user_range - Unmap and free pages from a user address space
  * @mm: Target user address space
  * @vaddr: Starting user virtual address
  * @size: Unmapping size in bytes
-=======
- * vmm_unmap_user_range - Unmap and forget a user range
- * @mm: Address space to modify
- * @vaddr: Starting virtual address
- * @size: Size in bytes
->>>>>>> 8c9572f4cc7ca61e4a09950ae47b17008999ca1e
  *
  * Return: 0 on success, negative on error
  */
 int vmm_unmap_user_range(struct mm_struct *mm, virt_addr_t vaddr, size_t size);
 
 /**
-<<<<<<< HEAD
-=======
  * vmm_protect_user_range - Change VMA protection metadata
  * @mm: Address space to modify
  * @vaddr: Starting virtual address
@@ -340,7 +317,6 @@ int vmm_discard_user_range(struct mm_struct *mm, virt_addr_t vaddr,
                            size_t size);
 
 /**
->>>>>>> 8c9572f4cc7ca61e4a09950ae47b17008999ca1e
  * vmm_destroy_address_space - Free an address space
  * @mm: Address space to destroy
  */
